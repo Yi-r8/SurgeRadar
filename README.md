@@ -1,5 +1,8 @@
 # Surge Radar
 
+![浅色](radar-promo-light.png)
+![深色](radar-promo-dark.png)
+
 Surge 版 Scripting 小组件：出口 IP/地区、平台解锁检测、节点流量排行、下载测速、应用内概览/测速/诊断/设置。
 
 移植自 [zinhan666/LoonRadar](https://github.com/zinhan666/LoonRadar)（原作者 zinhan666，已获作者授权公开）。
