@@ -2,7 +2,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="radar-dark.jpg"><img alt="Surge Radar" src="radar-light.jpg"></picture>
 
-有左侧为大号，右侧为竖屏超大号。[浅色预览](radar-light.jpg) · [深色预览](radar-dark.jpg)
+支持四种大小型号，左侧为大号，右侧为竖屏超大号。[浅色预览](radar-light.jpg) · [深色预览](radar-dark.jpg)
 
 Surge 版 Scripting 小组件：出口 IP/地区、平台解锁检测、节点流量排行、下载测速、应用内概览/测速/诊断/设置。
 
