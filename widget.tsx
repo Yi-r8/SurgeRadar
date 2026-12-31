@@ -1,5 +1,5 @@
-// Surge Radar 小组件（Scripting App）v2.3.2
-// 布局复刻 zinhan666/LoonRadar v8.0.7；数据层 data.ts，组件 radar.tsx，交互 app_intents.tsx。
+// Surge Radar 小组件（Scripting App）v2.4.2
+// 布局复刻 zinhan666/LoonRadar v8.3.6；数据层 data.ts，组件 radar.tsx，交互 app_intents.tsx。
 // 参数：Surge 密钥[;测速组[;样式 map/info/ip]]，另可带 media / classic / tint 关键词（parseParams 解析）。
 import { VStack, HStack, Text, Image, Spacer, Button, Link, Capsule, Widget, Script } from "scripting"
 import {
@@ -268,7 +268,7 @@ function LargeView(props: Ctx & { portrait: boolean }) {
     )
   }
 
-  // 竖屏超大号（照原版效果图）：标题→出口地图卡→五卡→节点流量排行→底部 AI 服务区（3列2行）
+  // 竖屏超大号（v8.3.6）：标题→出口地图卡→五卡→七行节点排行→底部六项品牌图标区（3列2行，默认 AI）
   // 无流媒体区（参数 media 时底部换流媒体，照原包 media 语义）；排行吃满剩余高度，顶格撑满
   const statsH = 33 + statsVertical * 2
   const networkBlockH = ctx.style === "info"
@@ -303,7 +303,7 @@ function HintView(p: { setup?: string }) {
   return (
     <VStack spacing={9} padding={12} widgetURL={setup}
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
-      <Text font={12} fontWeight="bold" foregroundStyle={theme500.ink}>Surge Radar v2.3.2</Text>
+      <Text font={12} fontWeight="bold" foregroundStyle={theme500.ink}>Surge Radar v2.4.2</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={theme500.amber} />
       <Text font={15} fontWeight="semibold" foregroundStyle={theme500.ink}>Surge Radar 未配置</Text>
       <Text font={11} foregroundStyle={theme500.muted}>
@@ -409,7 +409,7 @@ main()
     try {
       await Widget.present(surface(
         <VStack spacing={6} padding={12}>
-          <Text font={13} fontWeight="bold">Surge Radar v2.3.2</Text>
+          <Text font={13} fontWeight="bold">Surge Radar v2.4.2</Text>
           <Text font={12} foregroundStyle={theme500.red}>界面提交异常 · 等待刷新</Text>
         </VStack>
       ), { policy: "after", date: new Date(Date.now() + 1000 * 60 * 5) })

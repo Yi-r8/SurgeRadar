@@ -1,5 +1,5 @@
-// Surge Radar v2.3.2 应用内界面（Scripting App）
-// 复刻 zinhan666/LoonRadar v8.0.7 应用内四页（概览/测速/诊断/设置），数据层换 Surge（./data）
+// Surge Radar v2.4.2 应用内界面（Scripting App）
+// 复刻 zinhan666/LoonRadar v8.3.6 应用内四页（概览/测速/诊断/设置），数据层换 Surge（./data）
 // 密钥仅存本机（data.saveKey），界面不回显；保存设置后 Widget.reloadAll()
 import * as Runtime from 'scripting'
 import { HStack, Spacer, Navigation, NavigationStack, ScrollView, Script, Widget, VStack, Text, SecureField, Button, useState, RoundedRectangle } from 'scripting'
@@ -11,7 +11,7 @@ const {
   trafficRange, speedTest, loadSpeed, fmtBytes, flowBytes, trafficPercent,
 } = Data as any
 
-const VERSION = 'v2.3.2'
+const VERSION = 'v2.4.2'
 const GROUP_STORE_KEY = 'surge-radar-group-v2'
 const DEEP_STORE_KEY = 'surge-radar-last-deep-v2'
 const RANGES = ['当前隧道', '今日', '近 24 小时']

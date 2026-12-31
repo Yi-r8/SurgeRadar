@@ -1,5 +1,5 @@
-// Surge Radar v2.3.2 组件库：主题 / 标题行 / 出口地图 / 平台区 / 统计条 / 节点排行
-// 布局数值复刻 zinhan666/LoonRadar v8.0.7（theme500 / ui542 / networkCard / 平台格 / 分色排行）
+// Surge Radar v2.4.2 组件库：主题 / 标题行 / 出口地图 / 平台区 / 统计条 / 节点排行
+// 布局数值复刻 zinhan666/LoonRadar v8.3.6（theme500 / ui542 / networkCard / 平台格 / 分色排行）
 // 数据层在 data.ts，交互 intent 在 app_intents.tsx，本文件只负责渲染。
 import {
   VStack, HStack, ZStack, Text, Image, Spacer, Button, Link,
@@ -231,7 +231,7 @@ export function PanelHeader(p: {
       {p.showVersion === false ? null
         : <Text font={tiny ? 7.5 : 8.5} fontWeight="semibold" lineLimit={1}
             frame={{ width: tiny ? 30 : 36, alignment: "leading" }}
-            foregroundStyle={t.purple}>v2.3.2</Text>}
+            foregroundStyle={t.purple}>v2.4.2</Text>}
     </HStack>
   )
   const snapshot = (
@@ -415,24 +415,25 @@ const WORLD: GeoEntry = {
   key: "@world", land: WORLD_LAND, urban: "", lakes: "", water: "", roads: "",
   rail: "", divisions: "", relief: "", depth: "", names: "", level: "全球示意",
 }
-let geoPageCache: { page: number; text: string } | undefined
+const geoPageCache = new Map<number, string>() // v8.3.6：同图幅底图多页缓存复用，出口切换不重读文件
 function geoEntry(ip: any, regionOnly: boolean): GeoEntry | undefined {
   const iso = countryCode(ip)
   if (!iso) return undefined
   const i = GEO_SHEETS.indexOf(iso)
   if (i < 0 || i % 3 !== 0) return undefined
   const page = parseInt(GEO_SHEETS[i + 2], 36)
-  if (geoPageCache?.page !== page) {
+  if (!geoPageCache.has(page)) {
     try {
       const fm = typeof FileManager === "undefined" ? (globalThis as any).FileManager : FileManager
       const file = Path.join((Script as any).directoryPath ?? Script.directory,
         "assets", "geo" + page + ".txt")
       const text = fm?.readAsStringSync?.(file)
       if (typeof text !== "string" || text.length > 41000 || text[0] !== "|" || !text.endsWith("|")) return undefined
-      geoPageCache = { page, text }
+      if (geoPageCache.size >= 4) geoPageCache.delete(geoPageCache.keys().next().value)
+      geoPageCache.set(page, text)
     } catch { return undefined }
   }
-  const raw = geoPageCache.text
+  const raw = geoPageCache.get(page)!
   const cityRaw = String(ip?.city ?? "")
   const part = !regionOnly
     ? (cityRaw.startsWith(iso + " ") ? cityRaw.slice(3, 63).trim()
@@ -467,6 +468,8 @@ function geoEntry(ip: any, regionOnly: boolean): GeoEntry | undefined {
   }
   return undefined
 }
+
+export function hasGeo(ip: any, regionOnly = false): boolean { return !!geoEntry(ip, regionOnly) }
 
 // 方形裁切投影：dw 取宽高较大者放大，标记锚在 offset 处，ZStack 裁切，不拉伸压扁
 export function GeoMap(p: {
@@ -711,8 +714,9 @@ export function NetworkCard(p: {
       <HStack spacing={3} padding={{ horizontal: narrow ? 4 : 6, vertical: 3 }}
         background={<Capsule fill={stale ? t.tile : t.soft} />}>
         <Image systemName="arrow.clockwise" font={9} foregroundStyle={stale ? t.amber : t.blue} />
-        {text(p.masked && ip?.ip ? maskIp(ip.ip) : `IP ${hhmm(ip?.ts)}`,
-          tag, stale ? t.amber : t.blue, true)}
+        {text(p.masked && ip?.ip ? maskIp(ip.ip)
+          : !hasGeo(ip, !!p.regionOnly) ? "复查 IP ›" : `IP ${hhmm(ip?.ts)}`,
+          tag, stale || !hasGeo(ip, !!p.regionOnly) ? t.amber : t.blue, true)}
       </HStack>
     </HStack>
   )
@@ -956,16 +960,17 @@ export function IpFocus(p: {
 
 // ---------- 平台区（流媒体 / AI） ----------
 function sectionStatus(results: any[], start: number) {
-  let done = 0, failed = 0, review = 0
+  let done = 0, failed = 0, review = 0, latest = 0
   for (let i = start; i < start + 6; i++) {
     const r = results?.[i]
     const state = String(r?.state ?? "未测")
     if (!r || state === "未测" || state === "待测" || r.old) continue
     done++
+    if (Number(r.ts) > latest) latest = Number(r.ts)
     if (/拒绝|不可用|受限|超时|失败|异常|限流/.test(state)) failed++
     else if (/验证|部分|待|跳转|未知/.test(state)) review++
   }
-  return { start, done, failed, review, missing: 6 - done }
+  return { start, done, failed, review, missing: 6 - done, latest }
 }
 function platformTile(p: {
   index: number; result: any; wide?: boolean; roomy?: boolean; tileY: number
@@ -1014,8 +1019,11 @@ export function PlatformSection(p: {
         ? <VStack spacing={1}>{count}{bar(info.done / 6, color, 16, 1.5)}</VStack> : count}
       {info.missing && p.tall ? bar(info.done / 6, color, wide ? (p.width >= 360 ? 44 : 30) : 20) : null}
       {info.review && wide
-        ? <Text font={ui542.caption} foregroundStyle={secondary} lineLimit={1}
+        ? <Text font={ui542.caption} foregroundStyle={t.amber} lineLimit={1}
             minScaleFactor={0.72}>{`含 ${info.review} 项待核`}</Text> : null}
+      {info.latest && wide
+        ? <Text font={ui542.caption} monospacedDigit foregroundStyle={secondary} lineLimit={1}
+            minScaleFactor={0.72}>{hhmm(info.latest)}</Text> : null}
       <Spacer minLength={0} />
       {info.failed
         ? <Text font={ui542.caption} fontWeight="semibold" foregroundStyle={t.red} lineLimit={1}
@@ -1112,11 +1120,14 @@ export function NodePanel(p: {
   // 342x554 时 room=265 却塞 9 行，内容实高约 286，固定高面板溢出后上下居中，
   // 标题行压住上方五卡、时间行被压半截。现逐项计：上下 pad + 标题 18 + 时间行 11
   // + 总条 + 表头 11 + 折叠分隔 0.5 + 全部 VStack 间隔（行数+5 个，含分隔与 Spacer）。
-  const panelSpace = p.classic ? (compact ? 2 : 3) : space
+  const baseSpace = p.classic ? (compact ? 2 : 3) : space
   const barH = p.classic || compact ? 5 : 6.5
-  const rowH = p.classic ? 23 : compact ? 14 : p.room >= 252 ? 17 : 16
-  const chrome = pad * 2 + 18 + 11 + barH + 11 + 0.5 + panelSpace * 5
-  const rowUnit = rowH + panelSpace
+  const baseRowH = p.classic ? 23 : compact ? 14 : p.room >= 252 ? 17 : 16
+  const chrome = pad * 2 + 18 + 11 + barH + 11 + 0.5 + baseSpace * 5
+  const rowUnit = baseRowH + baseSpace
+  // v2.4.2 修竖屏留空：原封顶 7 行（照原版竖屏七行），但真机竖屏卡 room 约 288，
+  // 7 行内容只占约 242，卡下半截空白。行数改按可用高度算、上限 12 行再折叠；
+  // 算完的余高（不足一行或节点少）摊到行高与间距，卡内撑满不溢出。
   const maxRows = Math.max(3, Math.min(12, Math.floor((p.room - chrome) / rowUnit)))
   const shown: FlowRow[] = all.length <= maxRows ? all : [
     ...all.slice(0, maxRows - 1),
@@ -1126,6 +1137,14 @@ export function NodePanel(p: {
       up: all.slice(maxRows - 1).reduce((s, r) => s + r.up, 0),
     },
   ]
+  const nRows = Math.max(1, shown.length)
+  const leftover = Math.max(0, p.room - chrome - nRows * rowUnit)
+  // 余高一半给间距（共 nRows+5 个间隔）、一半给行高；封顶后剩余转给另一项，总增量 ≤ leftover
+  let growSpace = Math.min(5, (leftover / 2) / (nRows + 5))
+  let growRow = Math.min(10, (leftover - growSpace * (nRows + 5)) / nRows)
+  growSpace = Math.min(5, (leftover - growRow * nRows) / (nRows + 5))
+  const panelSpace = baseSpace + growSpace
+  const rowH = baseRowH + growRow
   const colors = nodePalette(shown)
   const header = (
     <HStack spacing={3} frame={{ height: 18 }}>
@@ -1155,7 +1174,9 @@ export function NodePanel(p: {
     <HStack spacing={4} frame={{ height: 11 }}>
       <Text font={ui542.caption} lineLimit={1} minScaleFactor={0.75} monospacedDigit
         foregroundStyle={t.muted}>
-        {p.traffic?.at ? hhmm(p.traffic.at) : total ? "" : "暂无流量"}
+        {p.traffic?.at
+          ? `排行 ${hhmm(p.traffic.at)}${p.surge?.ts && Math.abs(p.surge.ts - p.traffic.at) > 60000 ? ` · 主统计 ${hhmm(p.surge.ts)}` : ""}`
+          : total ? "" : "暂无流量"}
       </Text>
       <Spacer minLength={0} />
       {note ? (
@@ -1191,7 +1212,7 @@ export function NodePanel(p: {
     )
     const firstFold = shown.findIndex((x) => !!x.kind)
     return (
-      <VStack spacing={compact ? 2 : 3} padding={pad}
+      <VStack spacing={panelSpace} padding={pad}
         frame={{ maxWidth: "infinity", height: p.room }} background={panel()}>
         {header}{statusRow}
         <HStack spacing={0} frame={{ width: inner, height: 5 }}>
@@ -1200,7 +1221,7 @@ export function NodePanel(p: {
               frame={{ width: inner * (r.down + r.up) / total, height: 5 }} />
           ) : null)}
         </HStack>
-        <HStack spacing={3} frame={{ height: 11 }}>
+        <HStack spacing={3} frame={{ width: inner, height: 11 }}>
           <Text font={8} foregroundStyle={t.muted} frame={{ width: bw, alignment: "leading" }}
             lineLimit={1} minScaleFactor={0.6}>相对流量</Text>
           {col("占比", share, t.muted)}{col("↓ 下载", num, t.blue)}{col("↑ 上传", num, t.purple)}
@@ -1208,11 +1229,11 @@ export function NodePanel(p: {
         {shown.flatMap((r, i) => [
           ...(i === firstFold && i > 0
             ? [<Capsule key={`sep${i}`} fill={t.line} frame={{ height: 0.5 }} />] : []),
-          <VStack key={String(i)} spacing={0}>
-            <HStack spacing={3} frame={{ height: 12 }}>
+          <VStack key={String(i)} spacing={0} frame={{ width: inner, height: rowH }}>
+            <HStack spacing={3} frame={{ width: inner, height: 12 }}>
               <Text font={compact ? 9 : 10} minScaleFactor={0.8} fontWeight="semibold" lineLimit={1}
                 foregroundStyle={r.kind ? t.muted : t.ink}
-                frame={{ minWidth: 0, maxWidth: "infinity", alignment: "leading" }}>{r.name}</Text>
+                frame={{ width: Array.from(r.name).length <= 14 ? inner - 65 : inner, height: 12, alignment: "leading" }}>{r.name}</Text>
               {Array.from(r.name).length <= 14 ? (
                 <Text font={8.5} monospacedDigit fontWeight="medium" foregroundStyle={t.muted}
                   frame={{ width: 62, alignment: "trailing" }} lineLimit={1} minScaleFactor={0.7}>
@@ -1220,7 +1241,7 @@ export function NodePanel(p: {
                 </Text>
               ) : null}
             </HStack>
-            <HStack spacing={3} frame={{ height: 11 }}>
+            <HStack spacing={3} frame={{ width: inner, height: 11 }}>
               <HStack spacing={0} frame={{ width: bw, height: thick, alignment: "leading" }}
                 background={<RoundedRectangle cornerRadius={2}
                   fill={pick({ light: "#DCE5F0", dark: "#404958" })} />}>
@@ -1255,7 +1276,11 @@ export function NodePanel(p: {
   const amount = Math.min(compact ? 44 : 52, Math.floor(inner * 0.195))
   const share = Math.min(compact ? 32 : 37, Math.floor(inner * 0.135))
   const gutter = compact ? 3 : 4, dot = compact ? 5 : 6
-  const leading = compact ? 14 : p.room >= 252 ? 17 : 16
+  // v2.4.1 修列错位：节点名原用 maxWidth infinity 弹性占位，Scripting 不撑满，
+  // 整行按内容宽在 VStack 里居中漂移。改固定列宽：表头与每行同宽同间隔，
+  // 节点列 = 内宽 - 色点 - 占比 - 下载 - 上传 - 4 个间隔，长名只在列内缩放截断。
+  const nameW = Math.max(40, inner - dot - share - amount * 2 - gutter * 4)
+  const leading = rowH
   const fs = compact ? 9 : 10.25
   const received = pick({ light: "#395D83", dark: "#ADCAE9" })
   const sent = pick({ light: "#625684", dark: "#CAC0E6" })
@@ -1269,7 +1294,7 @@ export function NodePanel(p: {
   const usable = inner - Math.max(0, parts.length - 1) * gap
   const firstFold = shown.findIndex((x) => !!x.kind)
   return (
-    <VStack spacing={space} padding={pad} frame={{ maxWidth: "infinity", height: p.room }}
+    <VStack spacing={panelSpace} padding={pad} frame={{ maxWidth: "infinity", height: p.room }}
       background={panel()}>
       {header}{statusRow}
       {parts.length ? (
@@ -1281,9 +1306,9 @@ export function NodePanel(p: {
           ))}
         </HStack>
       ) : null}
-      <HStack spacing={gutter} frame={{ height: 11 }}>
+      <HStack spacing={gutter} frame={{ width: inner, height: 11 }}>
         <Text font={compact ? 8 : 9} fontWeight="semibold" foregroundStyle={t.muted}
-          frame={{ maxWidth: "infinity", alignment: "leading" }} lineLimit={1}>节点</Text>
+          frame={{ width: dot + gutter + nameW, alignment: "leading" }} lineLimit={1}>节点</Text>
         {label("占比", share, t.muted)}{label("↓ 下载", amount, t.down)}{label("↑ 上传", amount, t.up)}
       </HStack>
       {shown.flatMap((r, i) => {
@@ -1291,7 +1316,7 @@ export function NodePanel(p: {
         return [
           ...(i === firstFold && i > 0
             ? [<Capsule key={`sep${i}`} fill={t.line} frame={{ height: 0.5 }} />] : []),
-          <HStack key={String(i)} spacing={gutter} frame={{ height: leading }}
+          <HStack key={String(i)} spacing={gutter} frame={{ width: inner, height: leading }}
             background={tintWidth ? (
               <RoundedRectangle cornerRadius={3} fill={colors[i]} opacity={0.11}
                 frame={{ width: tintWidth }} offset={{ x: (tintWidth - inner) / 2, y: 0 }} />
@@ -1299,7 +1324,7 @@ export function NodePanel(p: {
             <Capsule frame={{ width: dot, height: dot }} fill={colors[i]} />
             <Text font={compact ? 9 : 9.5} fontWeight={r.kind ? "medium" : "semibold"}
               foregroundStyle={r.kind ? t.muted : t.ink} lineLimit={1} minScaleFactor={0.7}
-              frame={{ minWidth: 0, maxWidth: "infinity", alignment: "leading" }}>{r.name}</Text>
+              frame={{ width: nameW, height: leading, alignment: "leading" }}>{r.name}</Text>
             <Text font={fs} monospacedDigit lineLimit={1} minScaleFactor={0.7} fontWeight="medium"
               foregroundStyle={r.kind ? t.muted : t.ink}
               frame={{ width: share, alignment: "trailing" }}>

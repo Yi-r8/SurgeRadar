@@ -1,5 +1,5 @@
-// Surge Radar v2.3.2 数据层（Scripting App）
-// 复刻 zinhan666/LoonRadar v8.0.7 的判定/评分逻辑，数据源换成本机 Surge HTTP API。
+// Surge Radar v2.4.2 数据层（Scripting App）
+// 复刻 zinhan666/LoonRadar v8.3.6 的判定/评分逻辑，数据源换成本机 Surge HTTP API。
 // widget.tsx / index.tsx 只 import 本文件，不直接发请求。
 // Storage 是 Scripting 全局 API（不在 'scripting' 导出里，import 会拿到 undefined）。
 import { fetch as sFetch, Widget } from "scripting"
