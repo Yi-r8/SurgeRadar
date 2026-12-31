@@ -1,7 +1,6 @@
 # Surge Radar
 
-![浅色](radar-promo-light.png)
-![深色](radar-promo-dark.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="radar-promo-dark.jpg"><img alt="Surge Radar" src="radar-promo-light.jpg"></picture>
 
 Surge 版 Scripting 小组件：出口 IP/地区、平台解锁检测、节点流量排行、下载测速、应用内概览/测速/诊断/设置。
 
