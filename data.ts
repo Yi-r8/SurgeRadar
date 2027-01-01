@@ -163,6 +163,7 @@ export function parseParams(raw?: string): RadarParams {
 export type Settings = {
   style: RadarStyle; skin: "auto" | "light" | "dark"
   regionOnly: boolean; masked: boolean
+  placeDetail: boolean // 地区行下方城市 · ASN（照原版，默认开）
   showVersion: boolean; showClock: boolean
   includeDirect: boolean // 节点流量计入直连（默认关，照原版）
   classic: boolean; range: number // 0 当前隧道 / 1 今日 / 2 近24h
@@ -173,7 +174,7 @@ export type Settings = {
   modeRule: string | null; modeDirect: string | null; modeProxy: string | null
 }
 export const DEFAULT_SETTINGS: Settings = {
-  style: "map", skin: "auto", regionOnly: false, masked: false,
+  style: "map", skin: "auto", regionOnly: false, masked: false, placeDetail: true,
   showVersion: true, showClock: true, classic: false, range: 0, includeDirect: false,
   bg: null, bgEnd: null, pageLinked: true, page: null, pageEnd: null,
   modeRule: null, modeDirect: null, modeProxy: null,
@@ -247,6 +248,7 @@ export function loadSettings(): Settings {
     style: ["map", "info", "ip"].includes(v.style) ? v.style : DEFAULT_SETTINGS.style,
     skin: ["auto", "light", "dark"].includes(v.skin) ? v.skin : DEFAULT_SETTINGS.skin,
     regionOnly: v.regionOnly === true,
+    placeDetail: v.placeDetail !== false,
     masked: v.masked === true,
     showVersion: v.showVersion !== false,
     showClock: v.showClock !== false,

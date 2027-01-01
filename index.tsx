@@ -34,7 +34,7 @@ function persistGroup(name: string) {
   try { store?.set(GROUP_STORE_KEY, name) } catch {}
 }
 function defaultSettings(): any {
-  const base = { style: 'map', skin: 'auto', regionOnly: false, masked: false, showVersion: true, showClock: true, classic: false, range: 0, includeDirect: false, bg: null, bgEnd: null, pageLinked: true, page: null, pageEnd: null, modeRule: null, modeDirect: null, modeProxy: null }
+  const base = { style: 'map', skin: 'auto', regionOnly: false, masked: false, placeDetail: true, showVersion: true, showClock: true, classic: false, range: 0, includeDirect: false, bg: null, bgEnd: null, pageLinked: true, page: null, pageEnd: null, modeRule: null, modeDirect: null, modeProxy: null }
   try { return { ...base, ...(loadSettings?.() || {}) } } catch { return base }
 }
 function fb(n: any): string {
@@ -616,6 +616,7 @@ function Setup() {
           <Button key={s} buttonStyle="plain" action={() => configure({ style: s })}>{pill((settings.style === s ? '✓ ' : '') + ['地图增强', '综合信息', '独立地图'][i], settings.style === s)}</Button>)}</HStack>
         {hint('默认应用于大号和竖屏。地图增强可点地区行或地图直接复查出口 IP；综合信息保留仪表；独立地图隐藏流量和服务区。')}
         {flip('只显示地区示意图', !!settings.regionOnly, () => configure({ regionOnly: !settings.regionOnly }))}
+        {flip('显示城市与 ASN', settings.placeDetail !== false, () => configure({ placeDetail: settings.placeDetail === false }))}
         {flip('脱敏 IP', !!settings.masked, () => configure({ masked: !settings.masked }))}
         {hint('开启脱敏后，组件与本页只显示遮蔽后的 IP。地图不访问外部服务，标记仅表示出口城市或地区的大致位置。')}
         {hint('组件参数格式：密钥;测速组;样式。样式可填 ip（独立地图）/ map（地图增强）/ info（综合信息），再加 media 把底部服务区换成流媒体、加 classic 启用竖屏双行，如「密钥;Global;map media」。参数留空则用已存密钥与本页设置。')}

@@ -195,7 +195,7 @@ function LargeView(props: Ctx & { portrait: boolean }) {
   let tileY = short || portrait ? 3 : 3.5
   const edge = 12 // 上下边距=左右12，半径18=外框30-12，内卡弧与外框全程平行
   let statsVertical = short ? 4 : portrait && h >= 590 ? 8 : 7
-  let networkH = short ? 107 : rowGap === 7 ? 118 : 117
+  let networkH = short ? 107 : rowGap === 7 ? 125 : 124
   if (!portrait && ctx.style !== "ip") {
     // 大号撑满实际高度：四边边距统一 12、rowGap6/7 不变，
     // 剩余高度分给地图卡/五卡/平台区，避免上下居中留白（截图 v2.0.5）

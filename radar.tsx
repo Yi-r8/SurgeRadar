@@ -743,13 +743,18 @@ export function NetworkCard(p: {
   const mapW = w / 2
   const leading = narrow ? 7 : 12
   const inner = mapW - leading - (narrow ? 4 : 9)
-  const topH = tight ? 29 : 32, summaryH = tight ? 22 : 24, keyH = tight ? 40 : 44
+  const showSub = h >= 106 && APPEARANCE.placeDetail !== false
+  const topH = showSub ? 28 : tight ? 29 : 32
+  const summaryH = showSub ? 20 : tight ? 22 : 24
+  const keyH = showSub ? 36 : tight ? 40 : 44
   const keyW = (inner - 0.5) / 2
   const tag = smallText ? 8.6 : 9.5
   const place = placeLabel(ip)
   const areaTitle = place.split(" · ")[0]
   const city = place.slice(areaTitle.length + 3)
-  const title = Array.from(place).length <= (narrow || ipStale(ip) ? 7 : 11) ? place : areaTitle
+  // 开了城市行时标题只留国家/地区，城市下沉到第二行（照原版 日本 / 東京都）
+  const title = showSub ? areaTitle
+    : Array.from(place).length <= (narrow || ipStale(ip) ? 7 : 11) ? place : areaTitle
   const stale = ipStale(ip)
   const safe = !stale && ip?.risk === "低风险"
   const badge = safe ? pick({ light: "#E0F5ED", dark: "#173E39" })
@@ -773,6 +778,18 @@ export function NetworkCard(p: {
       </HStack>
     </HStack>
   )
+  // 地区行下方补城市 · ASN（照原版「東京都 · AS199524」），城市与标题重复时用运营商
+  const ispShort = (() => {
+    const m = String(ip?.isp || "").match(/\(([A-Za-z]{2,8})\)/)
+    if (m) return m[1].toUpperCase()
+    const v = shortISP(ip)
+    return v && !/^AS\d+$/.test(v) ? v : ""
+  })()
+  const subPlace = city && city !== areaTitle.replace(/^\S+\s/, "") ? city
+    : ispShort || areaTitle.replace(/^\S+\s/, "")
+  const asnText = ip?.asn && ip.asn !== "--" ? String(ip.asn) : ""
+  const subLine = [subPlace !== "—" && subPlace !== asnText ? subPlace : "", asnText]
+    .filter(Boolean).join(" · ")
   const riskLabel = !ip ? "待检测" : stale ? `历史采样` : ip.risk && ip.risk !== "未知" ? ip.risk : "风险待核"
   const summary = (
     <HStack spacing={3} frame={{ width: inner, height: summaryH }}>
@@ -808,6 +825,11 @@ export function NetworkCard(p: {
         <RoundedRectangle cornerRadius={0} frame={{ width: leading, height: 1 }} fill="clear" />
         <VStack spacing={tight ? 2 : 3} alignment="leading" frame={{ width: inner }}>
           <Button intent={IPIntent(undefined)} buttonStyle="plain">{ipRow}</Button>
+          {showSub && subLine
+            ? <Text font={tag + 0.5} fontWeight="medium" foregroundStyle={t.muted}
+                lineLimit={1} minScaleFactor={0.64}
+                frame={{ width: inner, height: 13, alignment: "leading" }}>{subLine}</Text>
+            : null}
           {summary}
           <Capsule frame={{ width: inner, height: 0.6 }} fill={t.line} />
           <HStack spacing={0} frame={{ width: inner, height: keyH }}>
